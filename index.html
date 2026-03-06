@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BTC Oracle — Intelligence Maximale</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&family=Bebas+Neue&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#050709;--s1:#0A0D12;--s2:#0F1318;
+  --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.1);
+  --gold:#F0B429;--green:#06D6A0;--red:#EF476F;--blue:#4CC9F0;--orange:#FF9F1C;--purple:#9B72CF;
+  --gd:rgba(240,180,41,0.1);--gd2:rgba(240,180,41,0.05);
+  --grd:rgba(6,214,160,0.1);--rdd:rgba(239,71,111,0.1);
+  --neutral:#5A6880;--text:#D8E2EF;--dim:#2E3A4A;
+  --mono:'IBM Plex Mono',monospace;--display:'Bebas Neue',cursive;--ui:'Syne',sans-serif;
+}
+html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;line-height:1.6;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(240,180,41,0.02) 1px,transparent 1px),linear-gradient(90deg,rgba(240,180,41,0.02) 1px,transparent 1px);background-size:52px 52px;pointer-events:none;z-index:0}
+.orb{position:fixed;border-radius:50%;pointer-events:none;z-index:0;filter:blur(120px)}
+.o1{width:500px;height:500px;top:-150px;left:-100px;background:rgba(240,180,41,0.04)}
+.o2{width:400px;height:400px;bottom:-100px;right:-100px;background:rgba(6,214,160,0.03)}
+.app{position:relative;z-index:1;max-width:920px;margin:0 auto;padding:28px 18px 80px}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;padding-bottom:18px;border-bottom:1px solid var(--border)}
+.logo{display:flex;align-items:center;gap:12px}
+.logo-mark{width:42px;height:42px;background:var(--gold);border-radius:10px;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:22px;color:#050709;box-shadow:0 0 32px rgba(240,180,41,0.35);flex-shrink:0}
+.logo-name{font-family:var(--display);font-size:24px;letter-spacing:2px;line-height:1}
+.logo-sub{font-size:9px;color:var(--gold);letter-spacing:3px;text-transform:uppercase;margin-top:3px}
+.topbar-r{display:flex;align-items:center;gap:8px}
+.clock{background:var(--s1);border:1px solid var(--border);border-radius:8px;padding:6px 12px;font-size:11px;color:var(--neutral)}
+.live-pill{display:flex;align-items:center;gap:7px;background:var(--s1);border:1px solid var(--border2);border-radius:100px;padding:6px 14px;font-size:10px;color:var(--neutral);letter-spacing:2px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+.live-dot.loading{background:var(--gold);box-shadow:0 0 8px var(--gold);animation:blink 0.8s ease-in-out infinite}
+.live-dot.error{background:var(--red);box-shadow:0 0 8px var(--red)}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+
+/* HERO — SPLASH */
+.splash{background:linear-gradient(135deg,rgba(240,180,41,0.08),rgba(240,180,41,0.02));border:1px solid rgba(240,180,41,0.2);border-radius:20px;padding:52px;text-align:center;margin-bottom:16px}
+.splash-btc{font-size:64px;margin-bottom:8px}
+.splash-title{font-family:var(--display);font-size:48px;color:var(--gold);letter-spacing:2px;margin-bottom:8px}
+.splash-sub{font-size:13px;color:var(--neutral);line-height:1.8;margin-bottom:32px;max-width:480px;margin-left:auto;margin-right:auto}
+.splash-sub span{color:var(--text);font-weight:700}
+.btn-launch{display:inline-flex;align-items:center;gap:10px;background:var(--gold);color:#050709;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:3px;text-transform:uppercase;padding:16px 48px;border-radius:10px;border:none;cursor:pointer;transition:all 0.3s;box-shadow:0 0 40px rgba(240,180,41,0.3)}
+.btn-launch:hover{transform:translateY(-2px);box-shadow:0 0 60px rgba(240,180,41,0.5)}
+.btn-launch:disabled{opacity:0.5;cursor:not-allowed;transform:none}
+
+/* LOADING */
+.loading-card{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:48px;text-align:center;margin-bottom:16px;display:none}
+.spin{display:inline-block;animation:spin 0.8s linear infinite;font-size:32px;margin-bottom:12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-step{color:var(--gold);font-size:12px;letter-spacing:2px;margin-bottom:8px}
+.loading-sub{font-size:10px;color:var(--dim)}
+
+/* ALERT */
+.alert{border-radius:12px;padding:14px 18px;margin-bottom:14px;display:none;align-items:center;gap:12px;font-size:12px}
+.alert.show{display:flex}
+.alert.danger{background:rgba(239,71,111,0.08);border:1px solid rgba(239,71,111,0.25);color:#C06070}
+.alert.warning{background:rgba(255,159,28,0.08);border:1px solid rgba(255,159,28,0.25);color:#C08040}
+.alert.info{background:rgba(76,201,240,0.07);border:1px solid rgba(76,201,240,0.2);color:#60A0C0}
+.alert-icon{font-size:20px;flex-shrink:0}
+
+/* SECTIONS */
+.results{display:none}
+.sec-title{font-family:var(--ui);font-weight:700;font-size:9px;letter-spacing:4px;text-transform:uppercase;color:var(--neutral);margin-bottom:12px;display:flex;align-items:center;gap:10px}
+.sec-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.card{background:var(--s1);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:14px}
+
+/* PRICE */
+.price-strip{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:16px;position:relative;overflow:hidden}
+.price-strip::after{content:'₿';position:absolute;right:-10px;top:-20px;font-family:var(--display);font-size:180px;color:rgba(240,180,41,0.03);pointer-events:none;line-height:1}
+.price-big{font-family:var(--display);font-size:54px;color:var(--gold);letter-spacing:1px;line-height:1;text-shadow:0 0 40px rgba(240,180,41,0.25)}
+.price-lbl{font-size:9px;color:var(--neutral);letter-spacing:3px;text-transform:uppercase;margin-bottom:8px}
+.price-badge{display:inline-block;padding:4px 12px;border-radius:6px;font-size:13px;font-weight:700;margin-top:8px}
+.price-badge.up{background:var(--grd);color:var(--green)}
+.price-badge.dn{background:var(--rdd);color:var(--red)}
+.price-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px}
+.pg-l{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:2px;margin-bottom:3px}
+.pg-v{font-size:14px;font-weight:700}
+
+/* HORIZON */
+.horizon{background:var(--gd2);border:1px solid rgba(240,180,41,0.12);border-radius:10px;padding:10px 18px;margin-bottom:14px;display:flex;flex-wrap:wrap;gap:6px 20px;font-size:10px}
+.hz-l{color:var(--neutral)}
+.hz-v{color:var(--gold);font-weight:700}
+.hz-sep{color:var(--dim)}
+
+/* VERDICT */
+.verdict-wrap{border-radius:18px;padding:28px;margin-bottom:14px;border:1px solid transparent;transition:all 0.5s}
+.verdict-wrap.bull{background:linear-gradient(135deg,rgba(6,214,160,0.08),rgba(6,214,160,0.02));border-color:rgba(6,214,160,0.25)}
+.verdict-wrap.bear{background:linear-gradient(135deg,rgba(239,71,111,0.08),rgba(239,71,111,0.02));border-color:rgba(239,71,111,0.25)}
+.verdict-wrap.neut{background:linear-gradient(135deg,rgba(240,180,41,0.08),rgba(240,180,41,0.02));border-color:rgba(240,180,41,0.2)}
+.verdict-wrap.susp{background:linear-gradient(135deg,rgba(155,114,207,0.08),rgba(155,114,207,0.02));border-color:rgba(155,114,207,0.25)}
+.v-label{font-size:9px;letter-spacing:4px;text-transform:uppercase;color:var(--neutral);margin-bottom:14px}
+.v-main{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+.v-pct{font-family:var(--display);font-size:96px;line-height:1;letter-spacing:-2px}
+.bull .v-pct{color:var(--green);text-shadow:0 0 80px rgba(6,214,160,0.35)}
+.bear .v-pct{color:var(--red);text-shadow:0 0 80px rgba(239,71,111,0.35)}
+.neut .v-pct{color:var(--gold);text-shadow:0 0 80px rgba(240,180,41,0.35)}
+.susp .v-pct{color:var(--purple);text-shadow:0 0 80px rgba(155,114,207,0.35)}
+.v-dir{font-family:var(--display);font-size:38px;letter-spacing:1px;padding-bottom:8px;opacity:0.7}
+.bull .v-dir{color:var(--green)}
+.bear .v-dir{color:var(--red)}
+.neut .v-dir{color:var(--gold)}
+.susp .v-dir{color:var(--purple)}
+.v-sentence{font-size:14px;color:var(--text);line-height:1.7;margin-bottom:22px;max-width:560px}
+.v-split{background:rgba(0,0,0,0.25);border-radius:12px;padding:16px 20px;border:1px solid var(--border);display:flex;align-items:center;gap:16px}
+.v-side{flex:1}
+.v-side-pct{font-family:var(--display);font-size:38px;line-height:1}
+.bear-s .v-side-pct{color:var(--red)}
+.bull-s .v-side-pct{color:var(--green)}
+.v-side-lbl{font-size:10px;color:var(--neutral);letter-spacing:1px;margin:4px 0 8px}
+.v-bar-wrap{background:rgba(255,255,255,0.05);border-radius:100px;height:5px;overflow:hidden}
+.v-bar{height:100%;border-radius:100px;transition:width 1.8s cubic-bezier(0.16,1,0.3,1)}
+.v-bar.bear-bar{background:linear-gradient(90deg,rgba(239,71,111,0.4),var(--red))}
+.v-bar.bull-bar{background:linear-gradient(90deg,rgba(6,214,160,0.4),var(--green))}
+.v-vs{font-family:var(--display);font-size:18px;color:var(--dim);flex-shrink:0}
+.v-conf{margin-top:12px;font-size:10px;color:var(--neutral);text-align:center}
+
+/* SEASON + FORECAST */
+.sf-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:600px){.sf-grid{grid-template-columns:1fr}}
+.sc-head{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+.sc-ico{font-size:18px;flex-shrink:0;margin-top:2px}
+.sc-ttl{font-family:var(--ui);font-weight:700;font-size:12px}
+.sc-s{font-size:9px;color:var(--neutral);letter-spacing:1.5px;text-transform:uppercase;margin-top:2px}
+.sc-badge{margin-left:auto;font-size:10px;font-weight:700;padding:3px 10px;border-radius:6px;flex-shrink:0}
+.sc-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:11px}
+.sc-rl{color:var(--neutral)}
+.sc-rv{font-weight:700}
+.week-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:10px}
+.wday{border-radius:5px;padding:4px 2px;text-align:center;border:1px solid transparent}
+.wday.today{border-color:var(--gold)}
+.wd-n{font-size:8px;color:rgba(255,255,255,0.3);margin-bottom:1px}
+.wd-p{font-size:9px;font-weight:700}
+.fc-now-lbl{font-size:9px;color:var(--neutral);letter-spacing:2px;text-transform:uppercase;margin-bottom:3px}
+.fc-now-price{font-family:var(--display);font-size:28px;color:var(--gold);margin-bottom:12px}
+.fc-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.fc-grid.dim{opacity:0.6}
+.fc-item{background:rgba(0,0,0,0.2);border-radius:9px;padding:10px 12px;border:1px solid var(--border)}
+.fc-item.up{border-top:2px solid var(--green)}
+.fc-item.dn{border-top:2px solid var(--red)}
+.fc-lbl{font-size:8px;color:var(--neutral);letter-spacing:1px;margin-bottom:4px}
+.fc-price{font-family:var(--display);font-size:18px}
+.fc-item.up .fc-price{color:var(--green)}
+.fc-item.dn .fc-price{color:var(--red)}
+.fc-pct{font-size:9px;margin-top:2px}
+.fc-item.up .fc-pct{color:rgba(6,214,160,0.6)}
+.fc-item.dn .fc-pct{color:rgba(239,71,111,0.6)}
+.fc-atr{font-size:9px;color:var(--dim);text-align:center;margin-top:6px}
+
+/* LAYERS */
+.layers-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+@media(max-width:600px){.layers-grid{grid-template-columns:1fr}}
+.layer-card{background:var(--s1);border:1px solid var(--border);border-radius:12px;padding:16px}
+.lc-head{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.lc-ico{font-size:16px}
+.lc-name{font-family:var(--ui);font-weight:700;font-size:12px}
+.lc-score{margin-left:auto;font-weight:800;font-size:14px}
+.sig-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.sig-n{font-size:10px;color:var(--neutral);flex:1}
+.mini-bar{width:48px;height:3px;background:rgba(255,255,255,0.05);border-radius:100px;overflow:hidden;flex-shrink:0}
+.mini-fill{height:100%;border-radius:100px;transition:width 1.5s ease}
+.sig-v{font-size:11px;font-weight:700;min-width:72px;text-align:right}
+
+/* NEWS */
+.news-item{background:var(--s2);border:1px solid var(--border);border-radius:9px;padding:11px 14px;margin-bottom:8px;display:flex;gap:10px}
+.news-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:4px}
+.news-ttl{font-size:12px;font-weight:700;margin-bottom:4px}
+.news-desc{font-size:11px;color:#7A8FA8;line-height:1.6}
+.priced-tag{font-size:9px;padding:2px 8px;border-radius:3px;margin-top:5px;display:inline-block;letter-spacing:1px}
+.priced-tag.yes{background:var(--grd);color:var(--green)}
+.priced-tag.no{background:var(--rdd);color:var(--red)}
+.priced-tag.partial{background:var(--gd);color:var(--gold)}
+.news-hint{font-size:10px;color:var(--dim);letter-spacing:1px;margin-top:6px}
+
+/* CALENDAR */
+.cal-item{display:flex;align-items:center;gap:12px;padding:9px 12px;background:var(--s2);border:1px solid var(--border);border-radius:8px;margin-bottom:7px}
+.cal-imp{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0}
+.cal-date{font-size:10px;color:var(--neutral);width:80px;flex-shrink:0;letter-spacing:1px}
+.cal-name{font-size:11px;flex:1}
+.cal-tag{font-size:9px;padding:2px 8px;border-radius:3px;letter-spacing:1.5px}
+.cal-tag.direct{background:var(--rdd);color:var(--red)}
+.cal-tag.indirect{background:var(--gd);color:var(--gold)}
+.cal-tag.low{background:var(--grd);color:var(--green)}
+
+/* AI */
+.ai-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.ai-badge{background:linear-gradient(135deg,#7B52AB,#4A2C82);color:#E0C8FF;font-family:var(--ui);font-weight:800;font-size:9px;letter-spacing:2px;padding:3px 10px;border-radius:4px}
+.ai-lbl{font-size:9px;color:var(--neutral);letter-spacing:2px;text-transform:uppercase}
+.ai-text{font-size:12px;color:#7A8FA8;line-height:1.95}
+.ai-text strong{color:var(--text)}
+.ai-text .up{color:var(--green);font-weight:700}
+.ai-text .dn{color:var(--red);font-weight:700}
+
+/* GUIDE */
+.guide-row{display:flex;align-items:center;gap:14px;padding:9px 12px;background:rgba(255,255,255,0.02);border-radius:7px;margin-bottom:6px}
+.gr-range{font-weight:800;font-size:13px;width:70px;flex-shrink:0}
+.gr-label{font-size:11px;color:#7A8FA8}
+.gr-action{font-size:10px;font-weight:700;letter-spacing:1.5px;margin-left:auto;white-space:nowrap}
+
+/* FOOTER */
+.disclaimer{background:rgba(239,71,111,0.04);border:1px solid rgba(239,71,111,0.1);border-radius:12px;padding:14px 18px;font-size:10px;color:#5A4050;text-align:center;line-height:1.8;margin-bottom:14px}
+.disclaimer strong{color:var(--red)}
+.refresh-btn{width:100%;padding:15px;background:var(--s1);border:1px solid var(--border);border-radius:12px;color:var(--neutral);font-family:var(--mono);font-size:11px;letter-spacing:3px;text-transform:uppercase;cursor:pointer;transition:all 0.3s;display:flex;align-items:center;justify-content:center;gap:10px}
+.refresh-btn:hover{border-color:var(--gold);color:var(--gold);background:var(--gd2)}
+.refresh-btn:disabled{opacity:0.4;cursor:not-allowed}
+.ts{text-align:center;font-size:9px;color:var(--dim);letter-spacing:2px;margin-top:12px}
+
+/* Animations */
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+.fu{animation:fadeUp 0.4s ease both}
+</style>
+</head>
+<body>
+<div class="orb o1"></div>
+<div class="orb o2"></div>
+<div class="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-mark">₿</div>
+      <div>
+        <div class="logo-name">BTC ORACLE</div>
+        <div class="logo-sub">Intelligence Maximale · v3</div>
+      </div>
+    </div>
+    <div class="topbar-r">
+      <div class="clock" id="clock">--:-- CET</div>
+      <div class="live-pill">
+        <div class="live-dot" id="liveDot"></div>
+        <span id="liveLabel">PRÊT</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ALERT -->
+  <div class="alert" id="alertBanner">
+    <div class="alert-icon" id="alertIcon">⚠️</div>
+    <div id="alertText"></div>
+  </div>
+
+  <!-- SPLASH -->
+  <div class="splash fu" id="splash">
+    <div class="splash-btc">₿</div>
+    <div class="splash-title">BTC ORACLE</div>
+    <div class="splash-sub">
+      <span>Prix live · Probabilité directionnelle · Fourchette de prix<br>
+      Saisonnalité · Actualités IA · Calendrier macro</span><br><br>
+      Clique pour lancer l'analyse complète en temps réel
+    </div>
+    <button class="btn-launch" id="launchBtn" onclick="loadAll()">
+      ⚡ LANCER L'ANALYSE
+    </button>
+  </div>
+
+  <!-- LOADING -->
+  <div class="loading-card" id="loadingCard">
+    <div class="spin">⟳</div>
+    <div class="loading-step" id="loadStep">Initialisation…</div>
+    <div class="loading-sub">Recherche web · Calcul des signaux · Analyse IA</div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results" id="results">
+
+    <!-- PRICE -->
+    <div class="card fu price-strip">
+      <div>
+        <div class="price-lbl">Bitcoin / USD · Temps Réel</div>
+        <div class="price-big" id="rPrice">—</div>
+        <div class="price-badge" id="rChange">—</div>
+      </div>
+      <div class="price-grid">
+        <div><div class="pg-l">Haut 24h</div><div class="pg-v" id="rH24">—</div></div>
+        <div><div class="pg-l">Bas 24h</div><div class="pg-v" id="rL24">—</div></div>
+        <div><div class="pg-l">Volume 24h</div><div class="pg-v" id="rVol">—</div></div>
+        <div><div class="pg-l">Market Cap</div><div class="pg-v" id="rMcap">—</div></div>
+      </div>
+    </div>
+
+    <!-- HORIZON -->
+    <div class="horizon fu">
+      <span class="hz-l">🕐 Signal valide :</span><span class="hz-v">24 prochaines heures</span>
+      <span class="hz-sep">|</span>
+      <span class="hz-l">Référence :</span><span class="hz-v">01h00 CET</span>
+      <span class="hz-sep">|</span>
+      <span class="hz-l">Mis à jour :</span><span class="hz-v" id="rTime">—</span>
+    </div>
+
+    <!-- VERDICT -->
+    <div class="verdict-wrap neut fu" id="verdictCard">
+      <div class="v-label">VERDICT DU JOUR · PROBABILITÉ DIRECTIONNELLE 24H</div>
+      <div class="v-main">
+        <div class="v-pct" id="vPct">—</div>
+        <div class="v-dir" id="vDir">—</div>
+      </div>
+      <div class="v-sentence" id="vSentence">—</div>
+      <div class="v-split">
+        <div class="v-side bear-s">
+          <div class="v-side-pct" id="vBear">—</div>
+          <div class="v-side-lbl">📉 Baisse</div>
+          <div class="v-bar-wrap"><div class="v-bar bear-bar" id="vBearBar" style="width:0%"></div></div>
+        </div>
+        <div class="v-vs">VS</div>
+        <div class="v-side bull-s">
+          <div class="v-side-pct" id="vBull">—</div>
+          <div class="v-side-lbl">📈 Hausse</div>
+          <div class="v-bar-wrap"><div class="v-bar bull-bar" id="vBullBar" style="width:0%"></div></div>
+        </div>
+      </div>
+      <div class="v-conf" id="vConf">—</div>
+    </div>
+
+    <!-- SAISON + FORECAST -->
+    <div class="sf-grid fu">
+      <div class="card" style="margin:0" id="seasonCard">
+        <div class="sc-head">
+          <span class="sc-ico">📅</span>
+          <div><div class="sc-ttl">Saisonnalité</div><div class="sc-s">Historique BTC · Jour semaine</div></div>
+          <div class="sc-badge" id="scBadge">—</div>
+        </div>
+        <div id="scRows"></div>
+        <div class="week-grid" id="scWeek"></div>
+      </div>
+      <div class="card" style="margin:0">
+        <div class="sc-head">
+          <span class="sc-ico">🎯</span>
+          <div><div class="sc-ttl">Fourchette de Prix</div><div class="sc-s">ATR · Intervalle 68%</div></div>
+        </div>
+        <div class="fc-now-lbl">PRIX ACTUEL</div>
+        <div class="fc-now-price" id="fcPrice">—</div>
+        <div class="fc-grid">
+          <div class="fc-item up"><div class="fc-lbl">⬆ HAUSSE 24H</div><div class="fc-price" id="fcU24">—</div><div class="fc-pct" id="fcU24p">—</div></div>
+          <div class="fc-item dn"><div class="fc-lbl">⬇ BAISSE 24H</div><div class="fc-price" id="fcD24">—</div><div class="fc-pct" id="fcD24p">—</div></div>
+        </div>
+        <div class="fc-grid dim">
+          <div class="fc-item up"><div class="fc-lbl">⬆ HAUSSE 3J</div><div class="fc-price" id="fcU3">—</div></div>
+          <div class="fc-item dn"><div class="fc-lbl">⬇ BAISSE 3J</div><div class="fc-price" id="fcD3">—</div></div>
+        </div>
+        <div class="fc-atr" id="fcAtr">—</div>
+      </div>
+    </div>
+
+    <!-- 3 LAYERS -->
+    <div class="sec-title fu">3 Couches d'Analyse</div>
+    <div class="layers-grid fu" id="layersGrid"></div>
+
+    <!-- NEWS -->
+    <div class="sec-title fu">Actualités Analysées · Temps Réel</div>
+    <div class="card fu" id="newsCard">
+      <div id="newsItems"></div>
+      <div class="news-hint">💡 "Pricé" = déjà intégré dans le cours · "Non pricé" = risque de surprise</div>
+    </div>
+
+    <!-- CALENDAR -->
+    <div class="sec-title fu">Calendrier Macro · 7 Prochains Jours</div>
+    <div class="card fu" id="calCard"></div>
+
+    <!-- AI -->
+    <div class="sec-title fu">Synthèse IA · Raisonnement Complet</div>
+    <div class="card fu">
+      <div class="ai-head">
+        <span class="ai-badge">Claude AI</span>
+        <span class="ai-lbl">Analyse intégrée · 3 couches · Web search</span>
+      </div>
+      <div class="ai-text" id="aiText">—</div>
+    </div>
+
+    <!-- GUIDE -->
+    <div class="sec-title fu">Guide de Lecture</div>
+    <div class="card fu">
+      <div class="guide-row"><span class="gr-range" style="color:var(--green)">75–100%</span><span class="gr-label">Signal fortement haussier</span><span class="gr-action" style="color:var(--green)">SIGNAL FORT ↑</span></div>
+      <div class="guide-row"><span class="gr-range" style="color:rgba(6,214,160,0.7)">60–74%</span><span class="gr-label">Tendance haussière modérée</span><span class="gr-action" style="color:rgba(6,214,160,0.7)">TENDANCE ↑</span></div>
+      <div class="guide-row" style="border:1px solid rgba(240,180,41,0.15);border-radius:7px"><span class="gr-range" style="color:var(--gold)">40–60%</span><span class="gr-label">Zone neutre — ne pas agir seul</span><span class="gr-action" style="color:var(--gold)">NEUTRE ⚡</span></div>
+      <div class="guide-row"><span class="gr-range" style="color:rgba(239,71,111,0.7)">26–39%</span><span class="gr-label">Tendance baissière modérée</span><span class="gr-action" style="color:rgba(239,71,111,0.7)">TENDANCE ↓</span></div>
+      <div class="guide-row"><span class="gr-range" style="color:var(--red)">0–25%</span><span class="gr-label">Signal fortement baissier</span><span class="gr-action" style="color:var(--red)">SIGNAL FORT ↓</span></div>
+      <div class="guide-row" style="background:rgba(155,114,207,0.06);border:1px solid rgba(155,114,207,0.15);border-radius:7px"><span class="gr-range" style="color:var(--purple)">SUSPENDU</span><span class="gr-label">Événement macro imminent — attendre</span><span class="gr-action" style="color:var(--purple)">ATTENDRE ⏸</span></div>
+    </div>
+
+    <div class="disclaimer">
+      <strong>⚠️ AVERTISSEMENT :</strong> Outil éducatif uniquement. Ne constitue <strong>en aucun cas</strong> un conseil financier ou d'investissement. Le Bitcoin est un actif hautement volatile. <strong>Vous pouvez perdre l'intégralité de votre capital.</strong>
+    </div>
+
+    <button class="refresh-btn" id="refreshBtn" onclick="loadAll()">
+      <span id="refreshIcon">⟳</span> Actualiser l'analyse
+    </button>
+    <div class="ts" id="tsDisplay"></div>
+
+  </div><!-- /results -->
+</div><!-- /app -->
+
+<script>
+// ── CONSTANTS ────────────────────────────────────────────────────────────────
+const API = 'https://api.anthropic.com/v1/messages';
+const MODEL = 'claude-sonnet-4-20250514';
+
+const DAYS_FR = ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+const SEASON = {
+  0:{bull:52,move:1.8,bias:'NEUTRE',    col:'#F0B429'},
+  1:{bull:46,move:2.1,bias:'BAISSIER',  col:'#EF476F'},
+  2:{bull:54,move:2.3,bias:'HAUSSIER',  col:'#06D6A0'},
+  3:{bull:51,move:1.9,bias:'NEUTRE',    col:'#F0B429'},
+  4:{bull:55,move:2.4,bias:'HAUSSIER',  col:'#06D6A0'},
+  5:{bull:48,move:2.8,bias:'VOLATILE',  col:'#FF9F1C'},
+  6:{bull:50,move:1.6,bias:'NEUTRE',    col:'#F0B429'},
+};
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+const fmtN = (n,d=0) => new Intl.NumberFormat('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}).format(n);
+const fmtBig = n => n>=1e12?(n/1e12).toFixed(2)+'T$':n>=1e9?(n/1e9).toFixed(1)+'Md$':n>=1e6?(n/1e6).toFixed(0)+'M$':fmtN(n)+'$';
+const sign = (v,d=2) => (v>=0?'+':'')+fmtN(v,d)+'%';
+const scoreColor = s => s>=60?'#06D6A0':s<=40?'#EF476F':'#F0B429';
+const $ = id => document.getElementById(id);
+
+// ── CLOCK ─────────────────────────────────────────────────────────────────────
+function updateClock(){
+  const t = new Date().toLocaleTimeString('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  $('clock').textContent = t+' CET';
+}
+setInterval(updateClock,1000); updateClock();
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+function setStatus(s){
+  const dot=$('liveDot'), lbl=$('liveLabel');
+  dot.className='live-dot'+(s==='loading'?' loading':s==='error'?' error':'');
+  lbl.textContent=s==='loading'?'ANALYSE':s==='done'?'LIVE':s==='error'?'ERREUR':'PRÊT';
+}
+function setStep(t){ $('loadStep').textContent=t; }
+function showSection(id,show=true){ $(id).style.display=show?'block':'none'; }
+function clearAlert(){ $('alertBanner').className='alert'; }
+function showAlert(type,icon,html){
+  const b=$('alertBanner'); b.className='alert show '+type;
+  $('alertIcon').textContent=icon; $('alertText').innerHTML=html;
+}
+
+// ── SEASONALITY ───────────────────────────────────────────────────────────────
+function renderSeason(dayIdx, streak, streakDir){
+  const s=SEASON[dayIdx];
+  const badge=$('scBadge');
+  badge.textContent=s.bias;
+  badge.style.color=s.col;
+  badge.style.background=s.col+'20';
+
+  const rows=[
+    ['Hausse historique', s.bull+'%', '#06D6A0'],
+    ['Baisse historique', (100-s.bull)+'%', '#EF476F'],
+    ['Mouvement moyen', '±'+s.move+'%', '#F0B429'],
+    ['Streak actuel', streak?(streak+'j '+(streakDir==='up'?'↑ hausse':'↓ baisse')):'—', streakDir==='up'?'#06D6A0':'#EF476F'],
+  ];
+  $('scRows').innerHTML=rows.map(([l,v,c])=>`<div class="sc-row"><span class="sc-rl">${l}</span><span class="sc-rv" style="color:${c}">${v}</span></div>`).join('');
+
+  $('scWeek').innerHTML=Object.entries(SEASON).map(([d,s2])=>{
+    const isToday=parseInt(d)===dayIdx;
+    const bg=s2.bull>=54?'rgba(6,214,160,0.12)':s2.bull<=48?'rgba(239,71,111,0.12)':'rgba(240,180,41,0.08)';
+    return`<div class="wday${isToday?' today':''}" style="background:${bg}"><div class="wd-n">${DAYS_FR[d]}</div><div class="wd-p" style="color:${s2.col}">${s2.bull}%</div></div>`;
+  }).join('');
+}
+
+// ── FORECAST ──────────────────────────────────────────────────────────────────
+function renderForecast(price,u24,d24,u3,d3,atrPct){
+  $('fcPrice').textContent='$'+fmtN(price);
+  $('fcU24').textContent='$'+fmtN(u24);
+  $('fcD24').textContent='$'+fmtN(d24);
+  $('fcU24p').textContent='+'+fmtN((u24-price)/price*100,2)+'%';
+  $('fcD24p').textContent='-'+fmtN((price-d24)/price*100,2)+'%';
+  $('fcU3').textContent='$'+fmtN(u3);
+  $('fcD3').textContent='$'+fmtN(d3);
+  $('fcAtr').textContent='ATR volatilité : ±'+atrPct+'% par jour · Intervalle de confiance 68%';
+}
+
+// ── VERDICT ───────────────────────────────────────────────────────────────────
+function renderVerdict(bull,bear,verdict,sentence,suspended,conf,confReason){
+  const card=$('verdictCard');
+  card.className='verdict-wrap fu '+(suspended?'susp':verdict==='HAUSSIER'?'bull':verdict==='BAISSIER'?'bear':'neut');
+  const dominant=bull>=bear?bull:bear;
+  $('vPct').textContent=suspended?'⏸':dominant+'%';
+  $('vDir').textContent=suspended?'SUSPENDU':bull>=bear?'DE HAUSSE':'DE BAISSE';
+  $('vSentence').innerHTML=suspended?`<strong>Signal suspendu</strong> — Événement macro imminent. Attends l'issue avant d'agir.`:sentence.replace(/(\d+%)/g,`<strong>$1</strong>`);
+  $('vBear').textContent=bear+'%';
+  $('vBull').textContent=bull+'%';
+  setTimeout(()=>{ $('vBearBar').style.width=bear+'%'; $('vBullBar').style.width=bull+'%'; },200);
+  const gap=Math.abs(bull-bear);
+  const confCol=gap>=20?'#06D6A0':gap>=10?'#F0B429':'#EF476F';
+  $('vConf').innerHTML=`Confiance : <span style="color:${confCol};font-weight:700">${conf}</span> · ${confReason}`;
+}
+
+// ── LAYERS ────────────────────────────────────────────────────────────────────
+function renderLayers(d){
+  const layers=[
+    {ico:'📊',name:'Technique',score:d.layer1Tech,rows:[
+      {n:'RSI estimé',pct:d.rsiEstimate,v:fmtN(d.rsiEstimate,0)},
+      {n:'MA7 vs MA30',pct:d.ma7VsMA30==='above'?65:35,v:d.ma7VsMA30==='above'?'AU-DESSUS ↑':'EN-DESSOUS ↓'},
+      {n:'Tendance',pct:d.layer1Tech,v:(d.trendBias||'—').toUpperCase()},
+    ]},
+    {ico:'🧠',name:'Sentiment',score:d.layer2Sentiment,rows:[
+      {n:'Fear & Greed',pct:d.fearGreed,v:d.fearGreed+'/100 · '+d.fearGreedLabel},
+      {n:'Momentum',pct:50+Math.min(30,(d.momentum||0)),v:sign(d.momentum||0)},
+      {n:'BTC Dominance',pct:d.dominance,v:fmtN(d.dominance,1)+'%'},
+    ]},
+    {ico:'📰',name:'Actualités',score:d.layer3News,rows:[
+      {n:'Score news',pct:d.layer3News,v:d.layer3News+'/100'},
+      {n:'Nb actualités',pct:60,v:(d.newsItems?.length||0)+' analysées'},
+      {n:'Risque exogène',pct:100-d.layer3News,v:d.layer3News>=60?'FAIBLE':d.layer3News>=40?'MODÉRÉ':'ÉLEVÉ'},
+    ]},
+  ];
+  $('layersGrid').innerHTML=layers.map(l=>`
+    <div class="layer-card" style="border-top:2px solid ${scoreColor(l.score)}">
+      <div class="lc-head"><span class="lc-ico">${l.ico}</span><span class="lc-name">${l.name}</span><span class="lc-score" style="color:${scoreColor(l.score)}">${l.score}/100</span></div>
+      ${l.rows.map(r=>`<div class="sig-row">
+        <span class="sig-n">${r.n}</span>
+        <div class="mini-bar"><div class="mini-fill" style="width:${Math.min(100,Math.max(0,r.pct))}%;background:${scoreColor(r.pct)}"></div></div>
+        <span class="sig-v" style="color:${scoreColor(r.pct)}">${r.v}</span>
+      </div>`).join('')}
+    </div>`).join('');
+}
+
+// ── NEWS ──────────────────────────────────────────────────────────────────────
+function renderNews(items){
+  $('newsItems').innerHTML=items.map(n=>`
+    <div class="news-item">
+      <div class="news-dot" style="background:${n.sentiment==='positif'?'#06D6A0':n.sentiment==='negatif'?'#EF476F':'#F0B429'}"></div>
+      <div>
+        <div class="news-ttl">${n.title}</div>
+        <div class="news-desc">${n.desc}</div>
+        <span class="priced-tag ${n.priced}">${n.priced==='yes'?'✓ DÉJÀ PRICÉ':n.priced==='no'?'⚡ NON PRICÉ — RISQUE':'⚠️ PARTIELLEMENT PRICÉ'}</span>
+      </div>
+    </div>`).join('');
+}
+
+// ── CALENDAR ──────────────────────────────────────────────────────────────────
+function renderCalendar(events){
+  $('calCard').innerHTML=events.length?events.map(ev=>`
+    <div class="cal-item">
+      <div class="cal-imp" style="background:${ev.impact==='high'?'rgba(239,71,111,0.12)':ev.impact==='med'?'rgba(255,159,28,0.12)':'rgba(6,214,160,0.12)'}">
+        ${ev.impact==='high'?'🔴':ev.impact==='med'?'🟡':'🟢'}
+      </div>
+      <div class="cal-date">${ev.date}</div>
+      <div class="cal-name">${ev.name}</div>
+      <span class="cal-tag ${ev.btcImpact==='btc-direct'?'direct':ev.btcImpact==='btc-indirect'?'indirect':'low'}">
+        ${ev.btcImpact==='btc-direct'?'IMPACT DIRECT':ev.btcImpact==='btc-indirect'?'INDIRECT':'FAIBLE'}
+      </span>
+    </div>`).join(''):'<div style="color:var(--neutral);font-size:12px">Aucun événement majeur identifié cette semaine.</div>';
+}
+
+// ── MAIN LOAD ─────────────────────────────────────────────────────────────────
+async function loadAll(){
+  clearAlert();
+  setStatus('loading');
+  showSection('splash',false);
+  showSection('loadingCard',true);
+  showSection('results',false);
+  $('launchBtn') && ($('launchBtn').disabled=true);
+  $('refreshBtn') && ($('refreshBtn').disabled=true);
+  $('refreshIcon') && ($('refreshIcon').innerHTML='<span style="display:inline-block;animation:spin 0.8s linear infinite">⟳</span>');
+
+  try {
+    const now=new Date();
+    const today=now.toLocaleDateString('fr-FR',{timeZone:'Europe/Paris',weekday:'long',year:'numeric',month:'long',day:'numeric'});
+    const timeStr=now.toLocaleTimeString('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit'});
+    const dayIdx=new Date(now.toLocaleString('en-US',{timeZone:'Europe/Paris'})).getDay();
+
+    setStep('Recherche du prix BTC et données de marché en temps réel…');
+
+    const prompt=`Tu es BTC Oracle, analyste crypto expert. Nous sommes le ${today}, il est ${timeStr} heure de Paris.
+
+MISSION CRITIQUE : Effectue des recherches web pour obtenir TOUTES ces données en temps réel puis renvoie UN JSON complet et précis.
+
+Recherches obligatoires :
+1. Prix actuel BTC/USD (utilise Binance, CoinGecko, CoinMarketCap ou tout site fiable)
+2. Variation 24h %, volume 24h, market cap, high/low 24h
+3. Fear & Greed Index du jour (alternative.me/fng/)
+4. Actualités crypto et macro importantes des 48 dernières heures
+5. Événements macro à venir cette semaine (FED, CPI, NFP, données emploi, etc.)
+6. Tendance technique générale (RSI estimé, tendance haussière/baissière)
+
+Réponds UNIQUEMENT avec ce JSON brut exact, sans markdown, sans texte autour :
+
+{
+  "price": 85000,
+  "change24h": -1.5,
+  "high24h": 87000,
+  "low24h": 83000,
+  "volume24h": 35000000000,
+  "marketCap": 1680000000000,
+  "fearGreed": 42,
+  "fearGreedLabel": "Crainte",
+  "momentum": -3.2,
+  "rsiEstimate": 48,
+  "trendBias": "neutre",
+  "ma7VsMA30": "below",
+  "dominance": 52.1,
+  "bullScore": 52,
+  "bearScore": 48,
+  "verdict": "NEUTRE",
+  "verdictSentence": "Les signaux sont équilibrés aujourd'hui. Le BTC montre une légère tendance avec 52% de probabilité haussière.",
+  "suspended": false,
+  "suspendReason": null,
+  "confidence": "MODÉRÉE",
+  "confidenceReason": "Signaux mixtes sans direction claire",
+  "layer1Tech": 48,
+  "layer2Sentiment": 45,
+  "layer3News": 52,
+  "streak": 2,
+  "streakDir": "dn",
+  "atrPct": 2.1,
+  "upside24h": 87000,
+  "downside24h": 83000,
+  "upside3d": 90000,
+  "downside3d": 80000,
+  "alertType": null,
+  "alertText": null,
+  "newsItems": [
+    {"title": "Titre news 1", "desc": "Description courte impact BTC", "sentiment": "positif", "priced": "yes"},
+    {"title": "Titre news 2", "desc": "Description courte impact BTC", "sentiment": "negatif", "priced": "no"},
+    {"title": "Titre news 3", "desc": "Description courte impact BTC", "sentiment": "neutre", "priced": "partial"}
+  ],
+  "calendarEvents": [
+    {"date": "Mar 11 Mar", "name": "CPI US Février", "impact": "high", "btcImpact": "btc-direct"},
+    {"date": "Mer 19 Mar", "name": "Réunion FOMC Fed", "impact": "high", "btcImpact": "btc-direct"}
+  ],
+  "aiAnalysis": "Analyse complète 5-6 phrases français. Prix actuel, signaux techniques clés avec chiffres réels, impact des news importantes, événements à surveiller 24-48h, niveau de confiance. Termine par : outil éducatif uniquement."
+}
+
+RÈGLES :
+- bullScore + bearScore = 100
+- verdict HAUSSIER si bull>=60, BAISSIER si bear>=60, sinon NEUTRE
+- suspended = true UNIQUEMENT si réunion FED ou CPI dans les 12h exactement
+- confidence ÉLEVÉE si gap>=20pts, MODÉRÉE si>=10pts, FAIBLE sinon
+- newsItems : 3 à 5 actualités RÉELLES des dernières 48h
+- calendarEvents : 2 à 4 événements réels de la semaine
+- upside/downside : prix réels calculés (prix ± atrPct*price/100 pour 24h, *sqrt(3) pour 3j)
+- JSON brut uniquement, aucun texte avant ou après`;
+
+    const res=await fetch(API,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:MODEL,
+        max_tokens:1000,
+        tools:[{type:'web_search_20250305',name:'web_search'}],
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+
+    if(!res.ok) throw new Error('API Anthropic inaccessible ('+res.status+')');
+    const raw=await res.json();
+    const text=raw.content?.map(b=>b.type==='text'?b.text:'').join('')||'';
+    const start=text.indexOf('{'), end=text.lastIndexOf('}')+1;
+    if(start===-1) throw new Error('Réponse IA invalide — réessaie');
+    const d=JSON.parse(text.slice(start,end));
+
+    // ── RENDER ALL ──
+    setStep('Rendu de l\'interface…');
+
+    // Alert
+    if(d.alertType && d.alertText) showAlert(d.alertType, d.alertType==='danger'?'🚨':'⚠️', d.alertText);
+
+    // Price
+    $('rPrice').textContent='$'+fmtN(d.price);
+    const cb=$('rChange');
+    cb.textContent=sign(d.change24h)+' aujourd\'hui';
+    cb.className='price-badge '+(d.change24h>=0?'up':'dn');
+    $('rH24').textContent='$'+fmtN(d.high24h);
+    $('rL24').textContent='$'+fmtN(d.low24h);
+    $('rVol').textContent=fmtBig(d.volume24h);
+    $('rMcap').textContent=fmtBig(d.marketCap);
+    $('rTime').textContent=timeStr+' CET';
+
+    // Verdict
+    renderVerdict(d.bullScore,d.bearScore,d.verdict,d.verdictSentence,d.suspended,d.confidence,d.confidenceReason);
+
+    // Season
+    renderSeason(dayIdx, d.streak, d.streakDir);
+
+    // Forecast
+    renderForecast(d.price,d.upside24h,d.downside24h,d.upside3d,d.downside3d,d.atrPct);
+
+    // Layers
+    renderLayers(d);
+
+    // News
+    if(d.newsItems?.length) renderNews(d.newsItems);
+
+    // Calendar
+    renderCalendar(d.calendarEvents||[]);
+
+    // AI text
+    $('aiText').innerHTML=(d.aiAnalysis||'').replace(/(\+\d[\d,.]*\s*%)/g,'<span class="up">$1</span>').replace(/(-\d[\d,.]*\s*%)/g,'<span class="dn">$1</span>').replace(/(\$[\d\s]+)/g,'<strong>$1</strong>');
+
+    // Timestamp
+    $('tsDisplay').textContent='↻ Dernière mise à jour : '+now.toLocaleString('fr-FR',{timeZone:'Europe/Paris'})+' (heure de Paris)';
+
+    // Show results
+    showSection('loadingCard',false);
+    showSection('results',true);
+    setStatus('done');
+
+  } catch(e){
+    console.error(e);
+    setStatus('error');
+    showSection('loadingCard',false);
+    showSection('splash',true);
+    showAlert('danger','🚨','<strong>Erreur :</strong> '+e.message+'. Vérifie ta connexion et réessaie.');
+  }
+
+  $('launchBtn') && ($('launchBtn').disabled=false);
+  $('refreshBtn') && ($('refreshBtn').disabled=false);
+  $('refreshIcon') && ($('refreshIcon').textContent='⟳');
+}
+</script>
+</body>
+</html>
